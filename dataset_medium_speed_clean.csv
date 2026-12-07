@@ -1,0 +1,19 @@
+Category,Category_Cycle_No,A_to_B_seconds,B_to_A_seconds,Total_Cycle_seconds,Condition,Condition_Binary
+Medium Speed,1,12.999,8.011,21.01,Normal,0
+Medium Speed,2,12.989,12.999,25.988,Normal,0
+Medium Speed,3,13.0,13.0,26.0,Normal,0
+Medium Speed,4,13.0,13.0,26.0,Normal,0
+Medium Speed,5,13.001,12.999,26.0,Normal,0
+Medium Speed,6,13.001,13.013,26.014,Normal,0
+Medium Speed,7,12.987,7.999,20.986,Normal,0
+Medium Speed,8,13.0,7.999,20.999,Normal,0
+Medium Speed,9,13.0,12.998,25.998,Normal,0
+Medium Speed,10,13.002,13.001,26.003,Normal,0
+Medium Speed,11,12.999,8.0,20.999,Normal,0
+Medium Speed,12,13.004,12.997,26.001,Normal,0
+Medium Speed,13,13.001,12.998,25.999,Normal,0
+Medium Speed,14,18.001,13.0,31.001,Normal,0
+Medium Speed,15,13.001,13.001,26.002,Normal,0
+Medium Speed,16,12.999,13.001,26.0,Normal,0
+Medium Speed,17,18.001,18.001,36.002,Normal,0
+Medium Speed,18,2.511,18.0,20.511,Normal,0
