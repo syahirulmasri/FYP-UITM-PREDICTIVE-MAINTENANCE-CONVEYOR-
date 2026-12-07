@@ -1,3 +1,4 @@
+import os
 import warnings
 import numpy as np
 import pandas as pd
@@ -12,10 +13,19 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 warnings.filterwarnings('ignore')
 
 def run_hybrid_rf_isoforest():
-    # Muat naik dataset baharu yang telah ditapis & dilaraskan
-    df = pd.read_csv('conveyor_filtered_relabelled_dataset_final.csv')
+    # 1. Muat naik dataset rasmi Final_ML_Dataset (.csv atau .xlsx)
+    if os.path.exists('Final_ML_Dataset.csv'):
+        dataset_name = 'Final_ML_Dataset.csv'
+        df = pd.read_csv(dataset_name)
+    elif os.path.exists('Final_ML_Dataset.xlsx'):
+        dataset_name = 'Final_ML_Dataset.xlsx'
+        df = pd.read_excel(dataset_name, sheet_name='Final_ML_Dataset')
+    else:
+        raise FileNotFoundError("Fail 'Final_ML_Dataset.csv' atau 'Final_ML_Dataset.xlsx' tidak ditemui.")
+
     df.columns = df.columns.str.strip()
     df['Condition'] = df['Condition'].astype(str).str.strip()
+    df = df.dropna(subset=['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds', 'Condition']).copy()
 
     X = df[['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds']]
     le = LabelEncoder()
@@ -26,12 +36,12 @@ def run_hybrid_rf_isoforest():
         X, y, test_size=0.20, random_state=42, stratify=y
     )
 
-    # 1. Enjin Klasifikasi: Random Forest
+    # 2. Enjin Klasifikasi: Random Forest
     rf_model = RandomForestClassifier(n_estimators=100, random_state=42)
     rf_model.fit(X_train, y_train)
     y_pred = rf_model.predict(X_test)
 
-    # 2. Enjin Pengesan Anomali: Isolation Forest (Dilatih pada kelas Normal sahaja)
+    # 3. Enjin Pengesan Anomali: Isolation Forest (Dilatih pada kelas Normal sahaja)
     df_healthy = df[df['Condition'] == 'Normal']
     iso_model = IsolationForest(contamination=0.05, random_state=42)
     iso_model.fit(df_healthy[['Total_Cycle_seconds']])
@@ -39,7 +49,7 @@ def run_hybrid_rf_isoforest():
 
     print("=================================================================")
     print("  1. SISTEM HIBRID UTAMA: RANDOM FOREST + ISOLATION FOREST")
-    print("     Dataset: conveyor_filtered_relabelled_dataset.csv (N=557)")
+    print(f"     Dataset: {dataset_name} (N={len(df)})")
     print("=================================================================")
     print(f"Accuracy  : {accuracy_score(y_test, y_pred)*100:.2f}%")
     print(f"Precision : {precision_score(y_test, y_pred, average='weighted', zero_division=0)*100:.2f}%")
@@ -48,7 +58,7 @@ def run_hybrid_rf_isoforest():
     print("\nPecahan Pengesanan Anomali (Isolation Forest):")
     print(pd.crosstab(df['Condition'], np.where(df['Iso_Pred'] == 1, 'Normal (Inlier)', 'Anomali (Outlier)')))
 
-    # Simpan Graf
+    # 4. Simpan Graf Resolusi Tinggi (300 DPI)
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 5))
     sns.heatmap(
         confusion_matrix(y_test, y_pred), annot=True, fmt='d', cmap='Blues',

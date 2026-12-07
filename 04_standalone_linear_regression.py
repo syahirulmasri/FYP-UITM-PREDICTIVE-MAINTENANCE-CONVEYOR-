@@ -1,3 +1,4 @@
+import os
 import warnings
 import numpy as np
 import pandas as pd
@@ -11,9 +12,12 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 warnings.filterwarnings('ignore')
 
 def run_standalone_lr():
-    df = pd.read_csv('conveyor_filtered_relabelled_dataset_final.csv')
+    dataset_name = 'Final_ML_Dataset.csv' if os.path.exists('Final_ML_Dataset.csv') else 'Final_ML_Dataset.xlsx'
+    df = pd.read_csv(dataset_name) if dataset_name.endswith('.csv') else pd.read_excel(dataset_name, sheet_name='Final_ML_Dataset')
+
     df.columns = df.columns.str.strip()
     df['Condition'] = df['Condition'].astype(str).str.strip()
+    df = df.dropna(subset=['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds', 'Condition']).copy()
 
     le = LabelEncoder()
     df['Condition_Code'] = le.fit_transform(df['Condition'])
@@ -35,7 +39,7 @@ def run_standalone_lr():
 
     print("=================================================================")
     print("  4. STANDALONE BASELINE 3: LINEAR REGRESSION SAHAJA")
-    print("     Dataset: conveyor_filtered_relabelled_dataset.csv (N=557)")
+    print(f"     Dataset: {dataset_name} (N={len(df)})")
     print("=================================================================")
     print(f"RMSE (Root Mean Square Error) : {rmse:.4f} saat")
     print(f"MAE  (Mean Absolute Error)    : {mae:.4f} saat")

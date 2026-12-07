@@ -1,3 +1,4 @@
+import os
 import warnings
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -11,9 +12,12 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 warnings.filterwarnings('ignore')
 
 def run_standalone_dt():
-    df = pd.read_csv('conveyor_filtered_relabelled_dataset_final.csv')
+    dataset_name = 'Final_ML_Dataset.csv' if os.path.exists('Final_ML_Dataset.csv') else 'Final_ML_Dataset.xlsx'
+    df = pd.read_csv(dataset_name) if dataset_name.endswith('.csv') else pd.read_excel(dataset_name, sheet_name='Final_ML_Dataset')
+
     df.columns = df.columns.str.strip()
     df['Condition'] = df['Condition'].astype(str).str.strip()
+    df = df.dropna(subset=['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds', 'Condition']).copy()
 
     X = df[['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds']]
     le = LabelEncoder()
@@ -30,7 +34,7 @@ def run_standalone_dt():
 
     print("=================================================================")
     print("  3. STANDALONE BASELINE 2: DECISION TREE SAHAJA")
-    print("     Dataset: conveyor_filtered_relabelled_dataset.csv (N=557)")
+    print(f"     Dataset: {dataset_name} (N={len(df)})")
     print("=================================================================")
     print(f"Accuracy  : {accuracy_score(y_test, y_pred)*100:.2f}%")
     print(f"Precision : {precision_score(y_test, y_pred, average='weighted', zero_division=0)*100:.2f}%")
