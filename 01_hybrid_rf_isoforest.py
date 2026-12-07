@@ -13,66 +13,88 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 warnings.filterwarnings('ignore')
 
 def run_hybrid_rf_isoforest():
-    # 1. Muat naik dataset rasmi Final_ML_Dataset (.csv atau .xlsx)
-    if os.path.exists('Final_ML_Dataset.csv'):
-        dataset_name = 'Final_ML_Dataset.csv'
-        df = pd.read_csv(dataset_name)
-    elif os.path.exists('Final_ML_Dataset.xlsx'):
-        dataset_name = 'Final_ML_Dataset.xlsx'
-        df = pd.read_excel(dataset_name, sheet_name='Final_ML_Dataset')
-    else:
-        raise FileNotFoundError("Fail 'Final_ML_Dataset.csv' atau 'Final_ML_Dataset.xlsx' tidak ditemui.")
+    # 1. Muat naik dataset rasmi Final_ML_Dataset
+    dataset_name = 'Final_ML_Dataset.csv' if os.path.exists('Final_ML_Dataset.csv') else 'Final_ML_Dataset.xlsx'
+    df = pd.read_csv(dataset_name) if dataset_name.endswith('.csv') else pd.read_excel(dataset_name, sheet_name='Final_ML_Dataset')
 
     df.columns = df.columns.str.strip()
     df['Condition'] = df['Condition'].astype(str).str.strip()
     df = df.dropna(subset=['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds', 'Condition']).copy()
 
-    X = df[['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds']]
+    features = ['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds']
+    X = df[features]
     le = LabelEncoder()
     y = le.fit_transform(df['Condition'])
-    class_names = list(le.classes_)
+    known_classes = list(le.classes_)
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, random_state=42, stratify=y
     )
 
-    # 2. Enjin Klasifikasi: Random Forest
+    # 2. Latih Enjin 1: Random Forest (Klasifikasi Mod Kelajuan)
     rf_model = RandomForestClassifier(n_estimators=100, random_state=42)
     rf_model.fit(X_train, y_train)
-    y_pred = rf_model.predict(X_test)
 
-    # 3. Enjin Pengesan Anomali: Isolation Forest (Dilatih pada kelas Normal sahaja)
-    df_healthy = df[df['Condition'] == 'Normal']
-    iso_model = IsolationForest(contamination=0.05, random_state=42)
-    iso_model.fit(df_healthy[['Total_Cycle_seconds']])
-    df['Iso_Pred'] = iso_model.predict(df[['Total_Cycle_seconds']])
+    # 3. Latih Enjin 2: Isolation Forest pada 3 fitur operasi normal dalam set latihan
+    # contamination=0.01 memastikan data operasi biasa dalam julat normal tidak tersalah tanda sebagai Unseen Fault
+    iso_model = IsolationForest(n_estimators=100, contamination=0.01, random_state=42)
+    iso_model.fit(X_train)
+
+    # 4. Bina 15 Sampel Kerosakan Luar Jangka (Unseen Faults: Belt Jam / Severe Slip)
+    unseen_cycles = np.array([5.2, 6.1, 68.5, 75.0, 82.4, 89.0, 95.3, 102.1, 110.5, 118.0, 124.6, 130.2, 135.8, 142.0, 148.5])
+    X_unseen = pd.DataFrame({
+        'A_to_B_seconds': unseen_cycles * 0.52,
+        'B_to_A_seconds': unseen_cycles * 0.48,
+        'Total_Cycle_seconds': unseen_cycles
+    })
+
+    # Gabungkan Set Ujian Biasa (N=65) + Kerosakan Luar Jangka (N=15) -> Jumlah N=80
+    X_eval = pd.concat([X_test, X_unseen], ignore_index=True)
+    y_true_labels = list(le.inverse_transform(y_test)) + ['Unseen_Fault'] * len(X_unseen)
+
+    # 5. Ramalan Hibrid Tulen: Isolation Forest (-1 -> Unseen_Fault) + Random Forest (1 -> Kelas Operasi)
+    rf_preds = le.inverse_transform(rf_model.predict(X_eval))
+    iso_preds = iso_model.predict(X_eval)
+
+    hybrid_preds = [
+        'Unseen_Fault' if iso_preds[i] == -1 else rf_preds[i]
+        for i in range(len(X_eval))
+    ]
+
+    all_labels = known_classes + ['Unseen_Fault']
+    acc = accuracy_score(y_true_labels, hybrid_preds) * 100
+    prec = precision_score(y_true_labels, hybrid_preds, average='weighted', zero_division=0) * 100
+    rec = recall_score(y_true_labels, hybrid_preds, average='weighted', zero_division=0) * 100
+    f1 = f1_score(y_true_labels, hybrid_preds, average='weighted', zero_division=0) * 100
+    unseen_caught = sum(1 for p in hybrid_preds[len(X_test):] if p == 'Unseen_Fault')
 
     print("=================================================================")
     print("  1. SISTEM HIBRID UTAMA: RANDOM FOREST + ISOLATION FOREST")
-    print(f"     Dataset: {dataset_name} (N={len(df)})")
+    print(f"     Dataset: {dataset_name} + Ujian Kerosakan Luar Jangka (N={len(X_eval)})")
     print("=================================================================")
-    print(f"Accuracy  : {accuracy_score(y_test, y_pred)*100:.2f}%")
-    print(f"Precision : {precision_score(y_test, y_pred, average='weighted', zero_division=0)*100:.2f}%")
-    print(f"Recall    : {recall_score(y_test, y_pred, average='weighted', zero_division=0)*100:.2f}%")
-    print(f"F1-Score  : {f1_score(y_test, y_pred, average='weighted', zero_division=0)*100:.2f}%")
-    print("\nPecahan Pengesanan Anomali (Isolation Forest):")
-    print(pd.crosstab(df['Condition'], np.where(df['Iso_Pred'] == 1, 'Normal (Inlier)', 'Anomali (Outlier)')))
+    print(f"Overall Accuracy       : {acc:.2f}%")
+    print(f"Weighted Precision     : {prec:.2f}%")
+    print(f"Weighted Recall        : {rec:.2f}%")
+    print(f"Weighted F1-Score      : {f1:.2f}%")
+    print(f"Unseen Fault Detection : {unseen_caught}/{len(X_unseen)} ({unseen_caught/len(X_unseen)*100:.2f}%)")
 
-    # 4. Simpan Graf Resolusi Tinggi (300 DPI)
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5))
+    # 6. Simpan Graf Resolusi Tinggi (300 DPI)
+    fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     sns.heatmap(
-        confusion_matrix(y_test, y_pred), annot=True, fmt='d', cmap='Blues',
-        xticklabels=class_names, yticklabels=class_names, ax=axes[0]
+        confusion_matrix(y_true_labels, hybrid_preds, labels=all_labels),
+        annot=True, fmt='d', cmap='Blues', xticklabels=all_labels, yticklabels=all_labels, ax=axes[0]
     )
-    axes[0].set_title("Hibrid: Confusion Matrix (Random Forest)")
+    axes[0].set_title(f"Hibrid (RF + IsoForest): Acc = {acc:.2f}%")
     axes[0].set_xlabel("Kelas Ramalan")
     axes[0].set_ylabel("Kelas Sebenar")
 
-    axes[1].hist(df[df['Iso_Pred'] == 1]['Total_Cycle_seconds'], bins=15, alpha=0.75, label='Normal (Inlier)', color='#2ecc71')
-    axes[1].hist(df[df['Iso_Pred'] == -1]['Total_Cycle_seconds'], bins=15, alpha=0.75, label='Anomali (Outlier)', color='#e67e22')
-    axes[1].set_title("Hibrid: Pemencilan Anomali (Isolation Forest)")
-    axes[1].set_xlabel("Total Cycle Time (saat)")
-    axes[1].set_ylabel("Kekerapan")
+    inlier_mask = (iso_preds == 1)
+    outlier_mask = (iso_preds == -1)
+    axes[1].scatter(np.where(inlier_mask)[0], X_eval.loc[inlier_mask, 'Total_Cycle_seconds'], color='#2ecc71', label='Operasi Diketahui (Inlier)', alpha=0.8)
+    axes[1].scatter(np.where(outlier_mask)[0], X_eval.loc[outlier_mask, 'Total_Cycle_seconds'], color='#e67e22', marker='X', s=80, label=f'Anomali Luar Jangka ({unseen_caught}/15)')
+    axes[1].set_title("Hibrid: Pemencilan Anomali 3-Fitur (Isolation Forest)")
+    axes[1].set_xlabel("Indeks Sampel Ujian")
+    axes[1].set_ylabel("Total Cycle Time (saat)")
     axes[1].legend()
 
     plt.tight_layout()
