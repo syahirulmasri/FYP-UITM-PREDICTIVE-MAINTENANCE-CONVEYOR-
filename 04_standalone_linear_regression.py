@@ -32,11 +32,12 @@ def run_standalone_lr():
     lr_standalone = LinearRegression()
     lr_standalone.fit(X_train, y_train)
 
-    # Uji pada set ujian biasa + 15 kerosakan luar jangka
-    unseen_cycles = np.array([5.2, 6.1, 68.5, 75.0, 82.4, 89.0, 95.3, 102.1, 110.5, 118.0, 124.6, 130.2, 135.8, 142.0, 148.5])
+    # Muat naik 15 sampel ujian kerosakan luar jangka daripada fail rasmi Unseen_Fault_Test_Dataset.csv
+    df_unseen_file = pd.read_csv('Unseen_Fault_Test_Dataset.csv')
+    unseen_cycles = df_unseen_file['Total_Cycle_seconds'].values
     X_unseen_reg = pd.DataFrame({
-        'A_to_B_seconds': unseen_cycles * 0.52,
-        'Condition_Code': [1] * len(unseen_cycles)
+        'A_to_B_seconds': df_unseen_file['A_to_B_seconds'],
+        'Condition_Code': [1] * len(df_unseen_file)
     })
 
     X_eval_reg = pd.concat([X_test, X_unseen_reg], ignore_index=True)
@@ -49,7 +50,7 @@ def run_standalone_lr():
 
     print("=================================================================")
     print("  4. STANDALONE BASELINE 3: LINEAR REGRESSION SAHAJA")
-    print(f"     Dataset: {dataset_name} + Ujian Kerosakan Luar Jangka (N={len(X_eval_reg)})")
+    print(f"     Dataset: {dataset_name} + Unseen_Fault_Test_Dataset.csv (N={len(X_eval_reg)})")
     print("=================================================================")
     print(f"RMSE (Root Mean Square Error) : {rmse:.4f} saat")
     print(f"MAE  (Mean Absolute Error)    : {mae:.4f} saat")

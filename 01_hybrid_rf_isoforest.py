@@ -36,17 +36,12 @@ def run_hybrid_rf_isoforest():
     rf_model.fit(X_train, y_train)
 
     # 3. Latih Enjin 2: Isolation Forest pada 3 fitur operasi normal dalam set latihan
-    # contamination=0.01 memastikan data operasi biasa dalam julat normal tidak tersalah tanda sebagai Unseen Fault
     iso_model = IsolationForest(n_estimators=100, contamination=0.01, random_state=42)
     iso_model.fit(X_train)
 
-    # 4. Bina 15 Sampel Kerosakan Luar Jangka (Unseen Faults: Belt Jam / Severe Slip)
-    unseen_cycles = np.array([5.2, 6.1, 68.5, 75.0, 82.4, 89.0, 95.3, 102.1, 110.5, 118.0, 124.6, 130.2, 135.8, 142.0, 148.5])
-    X_unseen = pd.DataFrame({
-        'A_to_B_seconds': unseen_cycles * 0.52,
-        'B_to_A_seconds': unseen_cycles * 0.48,
-        'Total_Cycle_seconds': unseen_cycles
-    })
+    # 4. Muat naik 15 sampel ujian kerosakan luar jangka daripada fail rasmi Unseen_Fault_Test_Dataset.csv
+    df_unseen_file = pd.read_csv('Unseen_Fault_Test_Dataset.csv')
+    X_unseen = df_unseen_file[['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds']]
 
     # Gabungkan Set Ujian Biasa (N=65) + Kerosakan Luar Jangka (N=15) -> Jumlah N=80
     X_eval = pd.concat([X_test, X_unseen], ignore_index=True)
@@ -70,7 +65,7 @@ def run_hybrid_rf_isoforest():
 
     print("=================================================================")
     print("  1. SISTEM HIBRID UTAMA: RANDOM FOREST + ISOLATION FOREST")
-    print(f"     Dataset: {dataset_name} + Ujian Kerosakan Luar Jangka (N={len(X_eval)})")
+    print(f"     Dataset: {dataset_name} + Unseen_Fault_Test_Dataset.csv (N={len(X_eval)})")
     print("=================================================================")
     print(f"Overall Accuracy       : {acc:.2f}%")
     print(f"Weighted Precision     : {prec:.2f}%")

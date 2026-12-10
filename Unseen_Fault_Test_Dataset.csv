@@ -1,0 +1,16 @@
+Fault_Sample_ID,A_to_B_seconds,B_to_A_seconds,Total_Cycle_seconds,Fault_Scenario,Condition
+UF_01,2.704,2.496,5.2,Severe Sensor/Belt Slip,Unseen_Fault
+UF_02,3.172,2.928,6.1,Severe Sensor/Belt Slip,Unseen_Fault
+UF_03,35.62,32.88,68.5,Moderate Belt Drag,Unseen_Fault
+UF_04,39,36,75,Moderate Belt Drag,Unseen_Fault
+UF_05,42.848,39.552,82.4,Moderate Belt Drag,Unseen_Fault
+UF_06,46.28,42.72,89,Progressive Belt Jam,Unseen_Fault
+UF_07,49.556,45.744,95.3,Progressive Belt Jam,Unseen_Fault
+UF_08,53.092,49.008,102.1,Progressive Belt Jam,Unseen_Fault
+UF_09,57.46,53.04,110.5,Severe Belt Jam,Unseen_Fault
+UF_10,61.36,56.64,118,Severe Belt Jam,Unseen_Fault
+UF_11,64.792,59.808,124.6,Severe Belt Jam,Unseen_Fault
+UF_12,67.704,62.496,130.2,Critical Motor Stall / Jam,Unseen_Fault
+UF_13,70.616,65.184,135.8,Critical Motor Stall / Jam,Unseen_Fault
+UF_14,73.84,68.16,142,Critical Motor Stall / Jam,Unseen_Fault
+UF_15,77.22,71.28,148.5,Critical Motor Stall / Jam,Unseen_Fault

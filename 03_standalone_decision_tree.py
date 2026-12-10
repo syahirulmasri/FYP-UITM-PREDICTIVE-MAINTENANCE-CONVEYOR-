@@ -1,6 +1,5 @@
 import os
 import warnings
-import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -32,13 +31,9 @@ def run_standalone_dt():
     dt_standalone = DecisionTreeClassifier(max_depth=3, random_state=42)
     dt_standalone.fit(X_train, y_train)
 
-    # Set ujian yang sama: 65 sampel biasa + 15 kerosakan luar jangka
-    unseen_cycles = np.array([5.2, 6.1, 68.5, 75.0, 82.4, 89.0, 95.3, 102.1, 110.5, 118.0, 124.6, 130.2, 135.8, 142.0, 148.5])
-    X_unseen = pd.DataFrame({
-        'A_to_B_seconds': unseen_cycles * 0.52,
-        'B_to_A_seconds': unseen_cycles * 0.48,
-        'Total_Cycle_seconds': unseen_cycles
-    })
+    # Muat naik 15 sampel ujian kerosakan luar jangka daripada fail rasmi Unseen_Fault_Test_Dataset.csv
+    df_unseen_file = pd.read_csv('Unseen_Fault_Test_Dataset.csv')
+    X_unseen = df_unseen_file[['A_to_B_seconds', 'B_to_A_seconds', 'Total_Cycle_seconds']]
 
     X_eval = pd.concat([X_test, X_unseen], ignore_index=True)
     y_true_labels = list(le.inverse_transform(y_test)) + ['Unseen_Fault'] * len(X_unseen)
@@ -53,7 +48,7 @@ def run_standalone_dt():
 
     print("=================================================================")
     print("  3. STANDALONE BASELINE 2: DECISION TREE SAHAJA")
-    print(f"     Dataset: {dataset_name} + Ujian Kerosakan Luar Jangka (N={len(X_eval)})")
+    print(f"     Dataset: {dataset_name} + Unseen_Fault_Test_Dataset.csv (N={len(X_eval)})")
     print("=================================================================")
     print(f"Overall Accuracy       : {acc:.2f}%")
     print(f"Weighted Precision     : {prec:.2f}%")
